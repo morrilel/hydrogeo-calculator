@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eaf5fc">
+<title>Калькулятор стоимости гидрогеологических работ</title>
+<style>
+:root{--blue:#176a9e;--blue2:#247db5;--pale:#eaf5fc;--line:#c8e0ef;--ink:#18384d;--muted:#607d8e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#f3f9fd 0,#fff 420px);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);padding:32px 16px}
+main{max-width:680px;margin:0 auto}
+header{background:var(--pale);border:1px solid var(--line);border-radius:20px;padding:26px;margin-bottom:22px}
+.eyebrow{font-size:.78rem;letter-spacing:.09em;font-weight:700;color:var(--blue2)}
+h1{font-size:clamp(1.55rem,4vw,2.1rem);line-height:1.2;color:#175e91;margin:8px 0}
+header p{margin:8px 0 0;color:#47738f}
+.panel{background:white;border:1px solid #dceaf2;border-radius:20px;padding:24px;box-shadow:0 12px 35px #174c6810}
+label{display:block;font-weight:650;margin:17px 0 7px}
+select,input{width:100%;border:1px solid #c8dce8;border-radius:11px;padding:13px 14px;font:inherit;color:var(--ink);background:#fff;outline:none}
+select:focus,input:focus{border-color:var(--blue2);box-shadow:0 0 0 3px #247db51a}
+.hint{font-size:.83rem;color:var(--muted);margin:6px 0 0}
+button{width:100%;border:0;border-radius:12px;background:var(--blue2);color:white;font:700 1rem inherit;padding:14px 18px;margin-top:24px;cursor:pointer}
+button:hover{background:#176a9e}button:disabled{opacity:.45;cursor:not-allowed}
+.result{display:none;background:var(--pale);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:20px}
+.result.show{display:block}
+.result-title{font-size:.8rem;letter-spacing:.06em;font-weight:700;color:#47738f}
+.total{font-size:clamp(2rem,7vw,2.7rem);font-weight:800;color:#176a9e;margin:3px 0 14px;overflow-wrap:anywhere}
+.breakdown{border-top:1px solid #bdd9eb;padding-top:12px;display:grid;gap:8px}
+.line{display:flex;justify-content:space-between;gap:16px}.line span:first-child{color:#47738f}
+footer{font-size:.8rem;color:var(--muted);text-align:center;margin:18px 0}
+@media(max-width:480px){body{padding:18px 12px}.panel{padding:18px}header{padding:21px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="eyebrow">КАЛЬКУЛЯТОР СТОИМОСТИ</div>
+ <h1>Гидрогеологические работы</h1>
+ <p>Расчёт стоимости проектов и отчётов</p>
+</header>
+<section class="panel" aria-label="Расчёт стоимости">
+ <label for="service">Готовая услуга</label>
+ <select id="service">
+  <option value="custom">Свои значения</option>
+  <option value="map">Разработка карты-схемы</option>
+  <option value="zso">Разработка проекта ЗСО</option>
+ </select>
+ <p class="hint">Выберите услугу, чтобы автоматически заполнить параметры. Все значения можно изменить вручную.</p>
+
+ <label for="hours">1. Часы работы</label>
+ <input id="hours" type="number" min="0" step="any" value="40" inputmode="decimal">
+ <label for="rate">2. Стоимость часа, ₽</label>
+ <input id="rate" type="number" min="0" step="any" value="1500" inputmode="decimal">
+ <label for="data">3. Оплата фондовых данных, ₽</label>
+ <input id="data" type="number" min="0" step="any" value="0" inputmode="decimal">
+ <label for="expertise">4. Оплата за экспертизу, ₽</label>
+ <input id="expertise" type="number" min="0" step="any" value="0" inputmode="decimal">
+ <button id="calculate">Рассчитать стоимость</button>
+
+ <div class="result" id="result" aria-live="polite">
+  <div class="result-title">ИТОГОВАЯ СТОИМОСТЬ</div>
+  <div class="total" id="total">0,00 ₽</div>
+  <div class="breakdown">
+   <div class="line"><span>Работа</span><strong id="work">0,00 ₽</strong></div>
+   <div class="line"><span>Фондовые данные</span><strong id="dataOut">0,00 ₽</strong></div>
+   <div class="line"><span>Экспертиза</span><strong id="expertiseOut">0,00 ₽</strong></div>
+  </div>
+ </div>
+</section>
+<footer>Все суммы указаны в рублях. Итог округляется до двух знаков после запятой.</footer>
+</main>
+<script>
+const presets={
+ map:{hours:3,rate:1500,data:0,expertise:0},
+ zso:{hours:40,rate:1500,data:0,expertise:35000}
+};
+const ids=["hours","rate","data","expertise"];
+const el=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+" ₽";
+el("service").addEventListener("change",()=>{
+ const preset=presets[el("service").value];
+ if(preset) ids.forEach(id=>el(id).value=preset[id]);
+ el("result").classList.remove("show");
+});
+ids.forEach(id=>el(id).addEventListener("input",()=>{
+ el("service").value="custom";
+ el("result").classList.remove("show");
+}));
+el("calculate").addEventListener("click",()=>{
+ const values=ids.map(id=>Number(el(id).value));
+ const valid=ids.every(id=>el(id).value.trim()!=="" && Number.isFinite(Number(el(id).value)) && Number(el(id).value)>=0);
+ if(!valid){alert("Введите все значения. Числа не должны быть отрицательными.");return;}
+ const [hours,rate,data,expertise]=values;
+ const work=hours*rate;
+ const total=Math.round((work+data+expertise+Number.EPSILON)*100)/100;
+ el("work").textContent=money(work);
+ el("dataOut").textContent=money(data);
+ el("expertiseOut").textContent=money(expertise);
+ el("total").textContent=money(total);
+ el("result").classList.add("show");
+});
+</script>
+</body>
+</html>
